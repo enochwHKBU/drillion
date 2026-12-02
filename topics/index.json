@@ -1,3 +1,11 @@
 {
- "topics": []
+ "topics": [
+  {
+   "file": "world-languages.json",
+   "name": "World Languages",
+   "emoji": "🐚",
+   "prompts": 5,
+   "updated": "2026-12-02"
+  }
+ ]
 }
