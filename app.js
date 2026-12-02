@@ -39,7 +39,17 @@
       prompts: p.prompts.map((pr) => TOPICS.fromManualList(pr.text, pr.list)),
     }));
   }
-  A.allPacks = () => builtinPacks().concat(A.topics());
+  // Topics published to the GitHub repo (read-only here). Loaded once per page, never blocks first paint.
+  A.shared = [];
+  A.loadShared = function () {
+    if (!window.SHARE) return Promise.resolve();
+    return SHARE.loadShared().then((list) => {
+      const mineNames = new Set(A.topics().map((t) => t.name.toLowerCase()));
+      A.shared = list.filter((t) => !mineNames.has(t.name.toLowerCase()));
+      if (A.current === 'home') A.views.home();
+    }).catch(() => {});
+  };
+  A.allPacks = () => builtinPacks().concat(A.shared, A.topics());
 
   /* ---------- scenery ---------- */
   (function bubbles() {
@@ -55,6 +65,7 @@
   /* ---------- router ---------- */
   A.go = function (view, arg) {
     if (A.stopTimer) A.stopTimer();
+    A.current = view;
     document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.nav === view));
     window.scrollTo(0, 0);
     (A.views[view] || A.views.home)(arg);
@@ -97,7 +108,7 @@
     return `<button class="pack" data-play="${i}"><span class="em">${esc(p.emoji || '🐚')}</span><b>${esc(p.name)}</b>
       <span class="meta">${esc(p.blurb || '')}</span>
       <span class="row"><span class="chip">${p.prompts.length} prompt${p.prompts.length === 1 ? '' : 's'}</span>
-      <span class="chip">${p.builtin ? 'built-in' : 'yours'}</span></span></button>`;
+      <span class="chip">${p.builtin ? 'built-in' : p.shared ? 'shared' : 'yours'}</span></span></button>`;
   }
 
   /* ---------- guide ---------- */
@@ -141,11 +152,59 @@
         <p><button class="btn alt" id="mAdd">Add prompt to draft</button></p>
       </section>
       <section class="card"><h2>🧺 Saved topics</h2>
+        <p class="muted small">Saved on this device. Export a file to share it, or publish it to the GitHub repo so everyone who opens the game gets it.</p>
         <div id="saved">${mine.length ? '' : '<p class="muted">Nothing yet. Generate one above and save it.</p>'}</div>
         <div class="grid">${mine.map((p, i) => `<div class="pack"><span class="em">${esc(p.emoji)}</span><b>${esc(p.name)}</b>
           <span class="meta">${p.prompts.map((x) => esc(x.text)).slice(0, 3).join(' · ')}${p.prompts.length > 3 ? ' …' : ''}</span>
-          <span class="row"><button class="btn sm" data-play-mine="${i}">Dive</button><button class="btn sm ghost" data-del="${i}">Delete</button></span></div>`).join('')}</div>
+          <span class="row"><button class="btn sm" data-play-mine="${i}">Dive</button>
+          <button class="btn sm alt" data-export="${i}">Export</button>
+          <button class="btn sm mint" data-pub="${i}">Publish</button>
+          <button class="btn sm ghost" data-del="${i}">Delete</button></span></div>`).join('')}</div>
+        <div id="pubStatus"></div>
+        <p style="margin-top:14px">
+          <button class="btn alt" id="impBtn">Import topic file</button>
+          ${mine.length > 1 ? '<button class="btn ghost" id="expAll">Export all</button>' : ''}
+          <input type="file" id="impFile" accept=".json,application/json" multiple hidden></p>
+      </section>
+      <section class="card"><h2>🐙 GitHub publishing</h2>
+        <p class="muted small">Publishing commits <code>topics/&lt;name&gt;.json</code> to your repo. Create a <b>fine-grained token</b> limited to that one repo with <b>Contents: Read and write</b>. It is kept only in this browser's storage and sent only to api.github.com.</p>
+        ${location.protocol === 'file:' ? '<p class="muted small">Tip: open the game from its GitHub Pages address so shared topics load automatically.</p>' : ''}
+        <div class="formrow">
+          <div><label for="gRepo">Repository</label><input type="text" id="gRepo" placeholder="owner/name" maxlength="100" autocomplete="off"></div>
+          <div style="max-width:150px"><label for="gBranch">Branch</label><input type="text" id="gBranch" placeholder="default" maxlength="60" autocomplete="off"></div>
+        </div>
+        <label for="gToken">Token</label><input type="password" id="gToken" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
+        <p><button class="btn alt" id="gSave">Save settings</button> <button class="btn ghost" id="gForget">Forget token</button></p>
       </section>`;
+    const gc = SHARE.getConfig();
+    $('#gRepo').value = gc.repo; $('#gBranch').value = gc.branch; $('#gToken').value = gc.token;
+    $('#gSave').onclick = () => {
+      const repo = $('#gRepo').value.trim();
+      if (repo && !/^[\w.-]+\/[\w.-]+$/.test(repo)) { toast('Repository should look like owner/name'); return; }
+      SHARE.setConfig({ repo, branch: $('#gBranch').value, token: $('#gToken').value, dir: gc.dir });
+      toast('Settings saved'); A.loadShared();
+    };
+    $('#gForget').onclick = () => { SHARE.clearToken(); $('#gToken').value = ''; toast('Token removed from this device'); };
+    const pubStat = (m, err) => { $('#pubStatus').innerHTML = m ? `<div class="status ${err ? 'err' : ''}"><span>${esc(m)}</span></div>` : ''; };
+    app.querySelectorAll('[data-export]').forEach((b) => (b.onclick = () => SHARE.exportTopic(A.topics()[+b.dataset.export])));
+    const expAll = $('#expAll'); if (expAll) expAll.onclick = () => SHARE.exportAll(A.topics());
+    app.querySelectorAll('[data-pub]').forEach((b) => (b.onclick = async () => {
+      const t = A.topics()[+b.dataset.pub];
+      if (!SHARE.getConfig().token) { pubStat('Add your repository and token under GitHub publishing first, or use Export.', true); return; }
+      b.disabled = true;
+      try { const path = await SHARE.publish(t, (m) => pubStat(m)); pubStat('Published ' + path + '. It appears for everyone once GitHub Pages redeploys (usually a minute).'); }
+      catch (e) { pubStat(/fetch|NetworkError|Failed/i.test(e.message) ? 'Could not reach GitHub. Check your connection, or use Export.' : e.message, true); }
+      b.disabled = false;
+    }));
+    $('#impBtn').onclick = () => $('#impFile').click();
+    $('#impFile').onchange = async (e) => {
+      const files = Array.from(e.target.files || []); let added = 0; const t = A.topics(); const errs = [];
+      for (const f of files) {
+        try { SHARE.parseImport(await f.text()).forEach((x) => { t.push(x); added++; }); } catch (er) { errs.push(f.name + ': ' + er.message); }
+      }
+      if (added) { A.saveTopics(t); toast(added + ' topic' + (added === 1 ? '' : 's') + ' imported'); A.views.topics(); }
+      if (errs.length) setTimeout(() => pubStat(errs.join(' '), true), 50);
+    };
     const stat = $('#tStatus');
     const setStat = (m, err, spin) => { stat.innerHTML = m ? `<div class="status ${err ? 'err' : ''}">${spin ? '<span class="spin"></span>' : ''}<span>${esc(m)}</span></div>` : ''; };
     const run = async () => {
@@ -212,5 +271,5 @@
     return prompts.map((p) => ({ text: p.text, source: p.source, entries: p.entries.map((e) => ({ name: e.name, aliases: e.aliases || [], tier: e.tier, pop: e.pop })) }));
   }
 
-  A.init = function () { paintBest(); A.go('home'); };
+  A.init = function () { paintBest(); A.go('home'); A.loadShared(); };
 })();
