@@ -67,6 +67,13 @@
   };
 
   const stat = (box, msg, err) => { box.innerHTML = msg ? `<div class="status ${err ? 'err' : ''}">${err ? '' : '<span class="spin"></span>'}<span>${esc(msg)}</span></div>` : ''; };
+  // a failed connection: show why, plus a Try again button that re-runs the same action
+  function failed(box, msg, retry) {
+    stat(box, msg, true);
+    if (!retry) return;
+    const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = 'Try again'; b.style.marginTop = '10px';
+    b.onclick = retry; box.appendChild(b);
+  }
 
   /* ---------- host ---------- */
   function startHosting(packObj, box, reset) {
@@ -75,16 +82,17 @@
       onRoom: (code) => {
         box.innerHTML = `<div class="roombox"><div class="muted small">Room code</div><div class="code">${esc(code)}</div>
           <p><button class="btn alt" id="dCopy">Copy invite link</button> <button class="btn ghost" id="dCopyCode">Copy code</button></p>
-          <div class="status"><span class="spin"></span><span>Waiting for Player 2 to join...</span></div>
+          <div class="status"><span class="spin"></span><span id="dWait">Waiting for Player 2 to join...</span></div>
           <p><button class="btn sm ghost" id="dCancel">Cancel</button></p></div>`;
         $('#dCopy').onclick = () => copyText(inviteLink(code), 'Invite link copied!');
         $('#dCopyCode').onclick = () => copyText(code, 'Code copied!');
         $('#dCancel').onclick = () => { endSession(); reset(); };
       },
-      onOpen: () => beginMatch('host'),
+      onNote: (m) => { const w = $('#dWait'); if (w) w.textContent = m; },
+      onOpen: () => beginMatch('host'), // first send (START_GAME) happens here, i.e. only after conn 'open'
       onMessage: (m) => hostGets(m),
       onClose: (why) => lost(why),
-      onError: (m) => { endSession(); reset(); stat($('#dStat'), m, true); },
+      onError: (m) => { endSession(); reset(); failed($('#dStat'), m, () => { $('#dCreate').click(); }); },
     });
     D = { net, role: 'host', packObj, first: 'host', over: false };
     net.host();
@@ -121,10 +129,10 @@
     $('#dJoin').disabled = true;
     const net = new DUELNET.DuelNet({
       onStatus: (m) => stat(box, m),
-      onOpen: () => stat(box, 'Connected! Waiting for the host to start...'),
+      onOpen: () => stat(box, 'Connected! Waiting for the host to start...'), // 'connected' is only shown once conn 'open' fires
       onMessage: (m) => guestGets(m),
       onClose: (why) => lost(why),
-      onError: (m) => { endSession(); reset(); stat($('#dStat'), m, true); },
+      onError: (m) => { endSession(); reset(); const inp = $('#dCode'); if (inp) inp.value = code; failed($('#dStat'), m, () => { $('#dJoin').click(); }); },
     });
     D = { net, role: 'guest', over: false };
     net.join(code);
