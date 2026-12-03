@@ -21,7 +21,8 @@
     <span>Drillion</span>
   </button>
   <nav>
-    <button data-nav="home">Dive</button>
+    <button data-nav="home">Solo</button>
+    <button data-nav="duel">2 Players</button>
     <button data-nav="topics">My topics</button>
     <button data-nav="guide">How it scores</button>
   </nav>
@@ -36,6 +37,11 @@
 <script src="share.js"></script>
 <script src="app.js"></script>
 <script src="game.js"></script>
+<!-- 2-player duel: PeerJS is vendored locally (vendor/peerjs.min.js, MIT) so GitHub Pages needs no CDN -->
+<script src="vendor/peerjs.min.js"></script>
+<script src="duel-core.js"></script>
+<script src="duel-net.js"></script>
+<script src="duel.js"></script>
 <script>A.init();</script>
 </body>
 </html>

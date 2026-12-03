@@ -65,6 +65,7 @@
   /* ---------- router ---------- */
   A.go = function (view, arg) {
     if (A.stopTimer) A.stopTimer();
+    if (A.endDuel) A.endDuel(); // leaving any screen closes an open 2P room
     A.current = view;
     document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.nav === view));
     window.scrollTo(0, 0);
@@ -85,6 +86,13 @@
         <p class="tagline">A Krillion.io-inspired game with customisable topics.</p>
         <p>Name something in the category. Obvious answers barely count &mdash; rare ones sink you deeper. How deep can you drill?</p>
       </section>
+      <section class="card lobby">
+        <div class="modes">
+          <button class="mode on" data-nav="home"><span class="em">🧍</span><b>Solo Mode</b><span class="small muted">Dive alone, pick a topic below</span></button>
+          <button class="mode" id="homeCreate"><span class="em">🏠</span><b>Create 2P Room</b><span class="small muted">Invite a friend online</span></button>
+          <button class="mode" id="homeJoin"><span class="em">🔑</span><b>Join 2P Room</b><span class="small muted">Enter a room code</span></button>
+        </div>
+      </section>
       <section class="card">
         <h2>Pick a dive</h2>
         <p class="muted small">Each dive is up to 7 prompts, 25 seconds each. Same rules as the daily dive, but any theme you like.</p>
@@ -99,6 +107,8 @@
         </div>
       </section>`;
     app.querySelectorAll('[data-play]').forEach((b) => (b.onclick = () => A.startGame(packs[+b.dataset.play])));
+    $('#homeCreate').onclick = () => A.go('duel');
+    $('#homeJoin').onclick = () => A.go('duel', { room: '' , join: true });
     $('#mixed').onclick = () => {
       const all = [].concat(...packs.map((p) => p.prompts));
       A.startGame({ name: 'Surprise mix', emoji: '🎲', prompts: all });
@@ -271,5 +281,9 @@
     return prompts.map((p) => ({ text: p.text, source: p.source, entries: p.entries.map((e) => ({ name: e.name, aliases: e.aliases || [], tier: e.tier, pop: e.pop })) }));
   }
 
-  A.init = function () { paintBest(); A.go('home'); A.loadShared(); };
+  A.init = function () {
+    paintBest();
+    if (!(A.checkInvite && A.checkInvite())) A.go('home'); // ?room=WXYZ opens the Join panel
+    A.loadShared();
+  };
 })();

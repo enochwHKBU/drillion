@@ -142,3 +142,31 @@ summary{cursor:pointer;font-weight:900}
   .trow{flex-wrap:wrap}.trow .badge{min-width:0}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- 2-player duel ---------- */
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:6px}
+.mode{background:#fff;border:3px solid #dff6ff;border-radius:20px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;
+  box-shadow:0 5px 0 rgba(10,50,90,.12);cursor:pointer;font:inherit;color:var(--ink);transition:transform .15s,border-color .15s}
+.mode:hover{transform:translateY(-3px);border-color:var(--sky)}
+.mode.on{border-color:var(--coral);background:#fff5f7}
+.mode .em{font-size:34px;line-height:1}
+.mode b{font-size:18px}
+.lobby label{display:block;font-weight:800;margin:14px 0 6px}
+.roombox{text-align:center;margin-top:14px}
+.roombox .code{font-size:56px;font-weight:900;letter-spacing:.25em;padding-left:.25em;color:var(--coral);text-shadow:0 3px 0 rgba(10,50,90,.12)}
+.scoreboard{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0}
+.scoreboard .pl{flex:1;max-width:200px;background:#fff;border:3px solid #dff6ff;border-radius:18px;padding:8px;text-align:center;display:flex;flex-direction:column;transition:border-color .2s,transform .2s}
+.scoreboard .pl.on{border-color:var(--coral);transform:scale(1.04)}
+.scoreboard .pl span{font-size:30px;font-weight:900}
+.scoreboard .vs{font-weight:900;opacity:.6}
+.turnbanner{border-radius:16px;padding:10px 14px;font-weight:900;font-size:22px;text-align:center;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.turnbanner small{font-size:16px;opacity:.8}
+.turnbanner.mine{background:var(--mint);color:#0d4a3b;animation:pulse 1.6s ease-in-out infinite}
+.turnbanner.theirs{background:#e6f0f7;color:var(--ink2)}
+@keyframes pulse{50%{transform:scale(1.015)}}
+.answer input:disabled{background:#eef3f7;cursor:not-allowed}
+.hist{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.hrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#f4fbff;border-radius:12px;padding:6px 10px}
+.hrow .who{font-weight:900;min-width:70px}
+.hrow .who.me{color:#1a8f6f}.hrow .who.op{color:#c0305a}
+@media (prefers-reduced-motion:reduce){.turnbanner.mine{animation:none}}

@@ -1,0 +1,14 @@
+{
+  "name": "drillion",
+  "version": "1.0.0",
+  "description": "Drillion: a Krillion.io-inspired game with customisable topics. Solo dive plus 2-player online duel (PeerJS / WebRTC).",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "python -m http.server 8765",
+    "vendor:peerjs": "node -e \"require('fs').copyFileSync('node_modules/peerjs/dist/peerjs.min.js','vendor/peerjs.min.js')\""
+  },
+  "dependencies": {
+    "peerjs": "1.5.4"
+  }
+}
